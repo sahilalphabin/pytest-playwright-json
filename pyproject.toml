@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pytest-playwright-json"
-version = "0.1.2"
+version = "0.1.3"
 description = "Generate Playwright-compatible JSON reports from pytest-playwright test runs"
 readme = "README.md"
 license = {text = "MIT"}
@@ -39,6 +39,9 @@ dev = [
 
 [project.entry-points.pytest11]
 playwright_json = "pytest_playwright_json.plugin"
+
+[project.scripts]
+pytest-playwright-json-merge = "pytest_playwright_json.merge:main"
 
 [project.urls]
 Homepage = "https://github.com/testdino/pytest-playwright-json"

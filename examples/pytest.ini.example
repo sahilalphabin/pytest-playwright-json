@@ -1,0 +1,33 @@
+# Example pytest configuration for sharded test runs
+# Copy this to your project root as pytest.ini
+
+[pytest]
+# Basic pytest options
+addopts = 
+    --playwright-json=test-results/report.json
+    --html=test-results/index.html
+    --self-contained-html
+    -p no:selenium
+    -v
+
+# Test discovery patterns
+testpaths = tests
+python_files = test_*.py *_test.py
+python_classes = Test*
+python_functions = test_*
+
+# Markers (optional)
+markers =
+    slow: marks tests as slow (deselect with '-m "not slow"')
+    integration: marks tests as integration tests
+
+# Minimum Python version
+minversion = 7.0
+
+# Output options
+log_cli = false
+log_cli_level = INFO
+
+# For sharded runs, you'll override the report path in your CI/CD:
+# pytest --shard-id=0 --num-shards=5 --playwright-json=test-results/report-1.json
+

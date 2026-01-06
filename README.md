@@ -82,6 +82,8 @@ Or `pytest.ini`:
 addopts = --playwright-json=test-results/report.json
 ```
 
+**Example config files:** See `examples/pyproject.toml.example` and `examples/pytest.ini.example` for complete configuration examples including sharding support.
+
 ## Options
 
 | Option | Description |
@@ -104,6 +106,157 @@ The plugin automatically includes these attachments in your report:
 | Screenshots | `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp` |
 | Videos | `.webm`, `.mp4` |
 | Traces | `.zip` |
+
+## Running Tests with Sharding
+
+When running tests in parallel across multiple shards, each shard should generate its own report with a unique name to prevent overwriting.
+
+### Configuration for Sharded Tests
+
+Add to your `pyproject.toml`:
+
+```toml
+[tool.pytest.ini_options]
+addopts = [
+    "--playwright-json=test-results/report.json",
+    "--html=test-results/index.html",
+    "--self-contained-html",
+    "-p no:selenium",
+]
+```
+
+Or `pytest.ini`:
+
+```ini
+[pytest]
+addopts = 
+    --playwright-json=test-results/report.json
+    --html=test-results/index.html
+    --self-contained-html
+    -p no:selenium
+```
+
+### Using pytest-shard
+
+Install `pytest-shard`:
+
+```bash
+pip install pytest-shard
+```
+
+Run tests with sharding:
+
+```bash
+# Shard 1 of 5 (0-indexed)
+pytest --shard-id=0 --num-shards=5 --playwright-json=test-results/report-1.json
+
+# Shard 2 of 5
+pytest --shard-id=1 --num-shards=5 --playwright-json=test-results/report-2.json
+```
+
+### Merging Reports from Multiple Shards
+
+After all shards complete, merge the individual reports into a single report:
+
+```bash
+# Merge specific report files
+pytest-playwright-json-merge report-1.json report-2.json report-3.json -o merged.json
+
+# Find and merge all reports in a directory (recursive)
+# Automatically finds report.json, report-1.json, report-2.json, etc.
+pytest-playwright-json-merge -d test-results -o test-results/report.json
+
+# With verbose output (shows stats from each file)
+pytest-playwright-json-merge -d test-results -o test-results/report.json -v
+```
+
+**Options:**
+- `-o, --output PATH`: Output path for merged report (required)
+- `-d, --directory PATH`: Directory to recursively search for `report*.json` files
+- `-v, --verbose`: Print detailed information including stats from each report file
+- `--version`: Show version number
+
+### Complete GitHub Actions Example
+
+```yaml
+name: Playwright Tests
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shardIndex: [1, 2, 3, 4, 5]
+        shardTotal: [5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      
+      - name: Install dependencies
+        run: |
+          pip install pytest pytest-playwright pytest-playwright-json pytest-html pytest-shard
+          playwright install --with-deps chromium
+      
+      - name: Run Playwright Tests
+        env:
+          SHARD_INDEX: ${{ matrix.shardIndex }}
+          SHARD_TOTAL: ${{ matrix.shardTotal }}
+        run: |
+          mkdir -p test-results
+          SHARD_ID=$(( $SHARD_INDEX - 1 ))
+          pytest \
+            --shard-id=$SHARD_ID \
+            --num-shards=$SHARD_TOTAL \
+            --playwright-json=test-results/report-${{ matrix.shardIndex }}.json \
+            --html=test-results/index.html \
+            --self-contained-html \
+            -p no:selenium \
+            -v
+      
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.shardIndex }}
+          path: test-results/
+      
+      - name: Cache test metadata
+        if: always()
+        run: |
+          testdino cache --working-dir test-results --token="${{ secrets.TESTDINO_TOKEN }}"
+  
+  merge-and-upload:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      
+      - name: Install dependencies
+        run: |
+          pip install pytest-playwright-json testdino
+      
+      - name: Download all test results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: test-results-*
+          merge-multiple: true
+          path: combined-test-results
+      
+      - name: Merge JSON reports from all shards
+        run: |
+          python3 -m pytest_playwright_json.merge -d combined-test-results -o combined-test-results/report.json -v
+      
+      - name: Upload to TestDino
+        run: |
+          testdino upload ./combined-test-results --token="${{ secrets.TESTDINO_TOKEN }}"
+```
 
 ## Upload to TestDino
 
