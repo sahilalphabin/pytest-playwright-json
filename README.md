@@ -331,7 +331,7 @@ playwright install chromium
 ## Support
 
 - **Documentation**: [testdino.com/docs](https://testdino.com/docs)
-- **Issues**: [GitHub Issues](https://github.com/testdino-inc/pytest-playwright-json/issues)
+- **Issues**: [GitHub Issues](https://github.com/testdino-hq/pytest-playwright-json/issues)
 
 ---
 

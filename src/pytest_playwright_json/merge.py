@@ -245,7 +245,7 @@ What it does:
     parser.add_argument(
         "--version",
         action="version",
-        version="%(prog)s 0.1.3"
+        version="%(prog)s 0.1.4"
     )
     
     args = parser.parse_args()
